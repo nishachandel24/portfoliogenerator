@@ -1,4 +1,6 @@
 import ProjectCard from './ProjectCard';
+import { jsPDF } from 'jspdf';
+import html2canvas from 'html2canvas';
 
 export default function Preview({ data, isDarkMode }) {
   return (
@@ -101,6 +103,9 @@ export default function Preview({ data, isDarkMode }) {
         </button>
         <button className="export-btn" onClick={() => exportAsComponent(data)}>
           📋 Export as React Component
+        </button>
+        <button className="export-btn" onClick={() => exportAsPDF(data)}>
+          📄 Export as PDF
         </button>
       </section>
     </div>
@@ -435,4 +440,118 @@ function escapeHTML(text) {
   const div = document.createElement('div');
   div.textContent = text;
   return div.innerHTML;
+}
+
+// Function to export portfolio as PDF
+async function exportAsPDF(data) {
+  try {
+    // Create a temporary container with portfolio content
+    const container = document.createElement('div');
+    container.style.position = 'absolute';
+    container.style.left = '-9999px';
+    container.style.width = '800px';
+    container.style.backgroundColor = 'white';
+    container.style.padding = '20px';
+    container.style.fontFamily = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+    
+    // Build the HTML content for PDF
+    container.innerHTML = `
+      <div style="text-align: center; margin-bottom: 40px;">
+        <h1 style="font-size: 2.5em; margin: 0; color: #667eea;">${escapeHTML(data.name)}</h1>
+        <p style="font-size: 1.3em; color: #666; margin: 10px 0 0 0;">${escapeHTML(data.role)}</p>
+      </div>
+
+      ${data.bio ? `<div style="margin-bottom: 30px;">
+        <h2 style="font-size: 1.5em; color: #333; border-bottom: 2px solid #667eea; padding-bottom: 8px;">About</h2>
+        <p style="color: #555; line-height: 1.6;">${escapeHTML(data.bio)}</p>
+      </div>` : ''}
+
+      ${data.skills.length > 0 ? `<div style="margin-bottom: 30px;">
+        <h2 style="font-size: 1.5em; color: #333; border-bottom: 2px solid #667eea; padding-bottom: 8px;">Skills</h2>
+        <div style="display: flex; flex-wrap: wrap; gap: 10px;">
+          ${data.skills.map((skill) => `<span style="background: #667eea; color: white; padding: 8px 15px; border-radius: 20px; font-size: 0.9em;">${escapeHTML(skill)}</span>`).join('')}
+        </div>
+      </div>` : ''}
+
+      ${data.projects.length > 0 ? `<div style="margin-bottom: 30px;">
+        <h2 style="font-size: 1.5em; color: #333; border-bottom: 2px solid #667eea; padding-bottom: 8px;">Projects</h2>
+        ${data.projects.map((project) => `
+          <div style="margin-bottom: 20px; padding: 15px; border-left: 4px solid #667eea; background: #f9f9f9;">
+            <h3 style="color: #667eea; margin: 0 0 8px 0;">${escapeHTML(project.title)}</h3>
+            ${project.description ? `<p style="margin: 8px 0; color: #555;">${escapeHTML(project.description)}</p>` : ''}
+            ${project.techStack ? `<p style="margin: 8px 0; color: #666; font-size: 0.9em;"><strong>Tech:</strong> ${escapeHTML(project.techStack)}</p>` : ''}
+            ${project.link ? `<p style="margin: 8px 0;"><a href="${escapeHTML(project.link)}" style="color: #667eea; text-decoration: none;">🔗 ${escapeHTML(project.link)}</a></p>` : ''}
+          </div>
+        `).join('')}
+      </div>` : ''}
+
+      ${data.education.length > 0 ? `<div style="margin-bottom: 30px;">
+        <h2 style="font-size: 1.5em; color: #333; border-bottom: 2px solid #667eea; padding-bottom: 8px;">Education</h2>
+        ${data.education.map((edu) => `
+          <div style="margin-bottom: 15px; padding-left: 15px; border-left: 4px solid #667eea;">
+            <h3 style="color: #333; margin: 0 0 5px 0;">${escapeHTML(edu.degree)}</h3>
+            <p style="margin: 0; color: #666;">${escapeHTML(edu.school)}</p>
+            ${edu.field ? `<p style="margin: 5px 0; color: #666; font-size: 0.9em;">Field: ${escapeHTML(edu.field)}</p>` : ''}
+            ${edu.year ? `<p style="margin: 5px 0; color: #666; font-size: 0.9em;">${escapeHTML(edu.year)}</p>` : ''}
+          </div>
+        `).join('')}
+      </div>` : ''}
+
+      <div style="margin-bottom: 20px;">
+        <h2 style="font-size: 1.5em; color: #333; border-bottom: 2px solid #667eea; padding-bottom: 8px;">Contact</h2>
+        <div style="margin-bottom: 15px;">
+          ${data.contact.email ? `<p style="margin: 5px 0; color: #555;">📧 ${escapeHTML(data.contact.email)}</p>` : ''}
+          ${data.contact.phone ? `<p style="margin: 5px 0; color: #555;">📱 ${escapeHTML(data.contact.phone)}</p>` : ''}
+          ${data.contact.location ? `<p style="margin: 5px 0; color: #555;">📍 ${escapeHTML(data.contact.location)}</p>` : ''}
+        </div>
+        <div style="display: flex; gap: 10px;">
+          ${data.social.github ? `<a href="${escapeHTML(data.social.github)}" style="color: #667eea; text-decoration: none; font-weight: 500;">GitHub</a>` : ''}
+          ${data.social.linkedin ? `<a href="${escapeHTML(data.social.linkedin)}" style="color: #667eea; text-decoration: none; font-weight: 500;">LinkedIn</a>` : ''}
+        </div>
+      </div>
+    `;
+
+    document.body.appendChild(container);
+
+    // Convert container to canvas
+    const canvas = await html2canvas(container, {
+      scale: 2,
+      useCORS: true,
+      logging: false,
+      backgroundColor: '#ffffff'
+    });
+
+    // Remove temporary container
+    document.body.removeChild(container);
+
+    // Create PDF from canvas
+    const imgData = canvas.toDataURL('image/png');
+    const pdf = new jsPDF({
+      orientation: 'portrait',
+      unit: 'mm',
+      format: 'a4'
+    });
+
+    const imgWidth = 210; // A4 width in mm
+    const imgHeight = (canvas.height * imgWidth) / canvas.width;
+    let heightLeft = imgHeight;
+    let position = 0;
+
+    // Add image to PDF, creating new pages if needed
+    pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
+    heightLeft -= 297; // A4 height in mm
+
+    while (heightLeft >= 0) {
+      position = heightLeft - imgHeight;
+      pdf.addPage();
+      pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
+      heightLeft -= 297;
+    }
+
+    // Download PDF
+    pdf.save(`${data.name || 'portfolio'}.pdf`);
+  } catch (error) {
+    console.error('Error exporting PDF:', error);
+    alert('Failed to export PDF. Please try again.');
+  }
 }

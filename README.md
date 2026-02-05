@@ -4,7 +4,7 @@ An AI-powered portfolio generator web application built with React and JavaScrip
 
 ## Features
 
-✨ **Key Features:**
+ **Key Features:**
 - **User Input Form** - Enter your information (name, role, bio, skills, projects, education, contact)
 - **AI Content Enhancement** - Mock AI logic to enhance bios and project descriptions
 - **Live Preview** - See your portfolio update in real-time as you type
